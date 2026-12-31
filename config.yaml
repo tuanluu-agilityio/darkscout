@@ -24,6 +24,28 @@ sources:
     top_min_points: 100
     max_items: 200
 
+  github:
+    enabled: true
+    searches:
+      - {created_within_days: 14, min_stars: 200}
+      - {created_within_days: 3, min_stars: 40}
+    max_items_per_search: 100
+
+  rss:
+    enabled: true
+    max_age_hours: 72
+    max_items_per_feed: 15
+    feeds:
+      - {name: Lobsters Show, url: "https://lobste.rs/t/show.rss"}
+      - {name: GitHub Changelog, url: "https://github.blog/changelog/feed/"}
+      - {name: Simon Willison, url: "https://simonwillison.net/atom/everything/"}
+      - {name: Hugging Face, url: "https://huggingface.co/blog/feed.xml"}
+      - {name: OpenAI, url: "https://openai.com/news/rss.xml"}
+      - {name: Cloudflare, url: "https://blog.cloudflare.com/rss/"}
+    # Theo dõi bản phát hành ổn định của các repo này.
+    github_releases: [ollama/ollama, astral-sh/uv, zed-industries/zed]
+    skip_release_pattern: 'nightly|alpha|beta|canary|preview|[-.]?rc\.?\d*'
+
 scoring:
   weights:
     velocity: 0.35   # tốc độ tăng điểm hoặc sao
@@ -34,6 +56,7 @@ scoring:
   # Tốc độ (điểm hoặc sao mỗi giờ) được coi là rất nhanh, tương ứng điểm tối đa.
   velocity_reference:
     hackernews: 40
+    github: 60
   neutral_velocity: 0.35   # dùng cho nguồn không có số đo, ví dụ RSS
   recency_half_life_hours: 24
 

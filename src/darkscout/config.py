@@ -1,9 +1,10 @@
 """Đọc và kiểm tra config.yaml. Khóa lạ hoặc gõ sai sẽ báo lỗi ngay."""
 
+import re
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Strict(BaseModel):
@@ -23,8 +24,43 @@ class HackerNewsConfig(Strict):
     max_items: int = Field(200, gt=0, le=1000)
 
 
+class GitHubSearch(Strict):
+    created_within_days: int = Field(gt=0)
+    min_stars: int = Field(ge=1)
+
+
+class GitHubConfig(Strict):
+    enabled: bool = True
+    searches: list[GitHubSearch] = [GitHubSearch(created_within_days=14, min_stars=200)]
+    max_items_per_search: int = Field(100, gt=0, le=100)
+
+
+class Feed(Strict):
+    name: str
+    url: str
+
+
+class RssConfig(Strict):
+    enabled: bool = True
+    max_age_hours: int = Field(72, gt=0)
+    max_items_per_feed: int = Field(15, gt=0)
+    feeds: list[Feed] = []
+    github_releases: list[str] = []
+    skip_release_pattern: str = r"nightly|alpha|beta|canary|preview|[-.]?rc\.?\d*"
+
+    @field_validator("github_releases")
+    @classmethod
+    def _owner_slash_repo(cls, value: list[str]) -> list[str]:
+        for repo in value:
+            if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+                raise ValueError(f"{repo!r} phải có dạng owner/repo")
+        return value
+
+
 class Sources(Strict):
     hackernews: HackerNewsConfig = HackerNewsConfig()
+    github: GitHubConfig = GitHubConfig()
+    rss: RssConfig = RssConfig()
 
 
 class Weights(Strict):
@@ -37,7 +73,7 @@ class Weights(Strict):
 
 class Scoring(Strict):
     weights: Weights = Weights()
-    velocity_reference: dict[str, float] = {"hackernews": 40}
+    velocity_reference: dict[str, float] = {"hackernews": 40, "github": 60}
     neutral_velocity: float = Field(0.35, ge=0, le=1)
     recency_half_life_hours: float = Field(24, gt=0)
 

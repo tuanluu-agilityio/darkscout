@@ -1,12 +1,12 @@
 """Hacker News qua API Algolia: Show HN và bài điểm cao trong khoảng thời gian gần đây."""
 
-import html
 import re
 from datetime import UTC, datetime
 
 from darkscout.config import HackerNewsConfig
 from darkscout.http import HttpClient
 from darkscout.models import Item
+from darkscout.text import strip_html
 from darkscout.urls import canonicalize, is_web_url
 
 API = "https://hn.algolia.com/api/v1/search_by_date"
@@ -53,14 +53,13 @@ def _to_item(hit: dict) -> Item | None:
         return None
     discussion = f"https://news.ycombinator.com/item?id={hit['objectID']}"
     url = hit.get("url")
-    text = re.sub(r"<[^>]+>", " ", hit.get("story_text") or "")
     return Item(
         source="hackernews",
         channel="Hacker News",
         title=PREFIX.sub("", title),
         url=url if is_web_url(url) else discussion,
         published_at=datetime.fromtimestamp(hit["created_at_i"], UTC),
-        summary=re.sub(r"\s+", " ", html.unescape(text)).strip(),
+        summary=strip_html(hit.get("story_text") or ""),
         metric=float(hit.get("points") or 0),
         discussion_url=discussion,
     )
