@@ -1,0 +1,52 @@
+# Cấu hình darkscout. Không đặt API key ở đây, key chỉ nằm trong biến môi trường.
+
+topics:
+  # Khớp nguyên từ, không phân biệt hoa thường. Khớp càng nhiều chủ đề càng được cộng điểm.
+  priority:
+    dev_tools: [cli, sdk, ide, debugger, compiler, linter, terminal, devtools, "developer tool",
+                "developer tools", framework, library, database, api, git, docker, kubernetes,
+                vscode, neovim, editor, testing, runtime]
+    ai: [ai, llm, llms, gpt, claude, gemini, agent, agents, mcp, "machine learning", rag,
+         inference, "local model", "open weights", copilot]
+    productivity: [productivity, notes, "note-taking", todo, calendar, clipboard, launcher,
+                   automation, workflow, "self-hosted", selfhosted, bookmark, pdf, extension]
+    open_source: ["open source", "open-source", opensource, mit, apache, gpl, agpl, foss]
+  # Tin chứa một trong các từ này bị loại ngay.
+  exclude: [cryptocurrency, bitcoin, ethereum, solana, memecoin, nft, web3, defi, blockchain,
+            "crypto wallet", "crypto trading", airdrop, casino, gambling, betting, sportsbook,
+            slots, "online course", bootcamp, masterclass, udemy]
+
+sources:
+  hackernews:
+    enabled: true
+    window_hours: 24
+    show_hn_min_points: 3
+    top_min_points: 100
+    max_items: 200
+
+scoring:
+  weights:
+    velocity: 0.35   # tốc độ tăng điểm hoặc sao
+    keywords: 0.25   # số chủ đề ưu tiên khớp
+    recency: 0.15    # độ mới
+    mentions: 0.10   # số nơi cùng nhắc
+    launch: 0.15     # là sản phẩm hoặc bản phát hành, không phải bài báo
+  # Tốc độ (điểm hoặc sao mỗi giờ) được coi là rất nhanh, tương ứng điểm tối đa.
+  velocity_reference:
+    hackernews: 40
+  neutral_velocity: 0.35   # dùng cho nguồn không có số đo, ví dụ RSS
+  recency_half_life_hours: 24
+
+limits:
+  llm_candidates: 30
+  final_items: 10
+
+http:
+  timeout_seconds: 20
+  max_retries: 3
+  max_wait_seconds: 60
+  user_agent: darkscout/0.1
+
+storage:
+  path: data/darkscout.db
+  metrics_retention_days: 60

@@ -1,0 +1,37 @@
+{
+  "hits": [
+    {
+      "objectID": "51129845",
+      "title": "Show HN: Picgrep – ripgrep for images: cat{2} on sofa -dog, OCR, CLIP",
+      "url": "https://github.com/sunmodza/picgrep",
+      "points": 134,
+      "created_at_i": 1798703734,
+      "story_text": null
+    },
+    {
+      "objectID": "51123786",
+      "title": "Show HN: I indexed 200k UI components so Claude stops building its own",
+      "url": "https://github.com/mishafyi/OpenDesign-MCP",
+      "points": 21,
+      "created_at_i": 1798661897,
+      "story_text": null
+    },
+    {
+      "objectID": "51122864",
+      "title": "Show HN: Strict – Peer-to-peer Mac screen sharing powered by Tailscale",
+      "url": "https://strict.ai/blog/peer-to-peer-mac-screen-sharing",
+      "points": 72,
+      "created_at_i": 1798658195,
+      "story_text": "got tired of apple&#x27;s native screen sharing and I already had a helper app I built for running local ci&#x2F;cd over Tailscale so I added screen sharing to it.<p>For context - I have a few Macs that I originally built strict to run CI on. ssh gets you pretty far until you inevitably need to dismiss a keychain prompt, notarize something, etc. I also have tried a lot of the other screenshare apps but I hated the subscriptions.<p>so we added native p2p screen sharing to strict.<p>- screen capture via screencapturekit\n- hw accelerated hevc via videotoolbox (h.264 fallback)\n- zero copy gpu decode via iosurface\n- streams directly over tailscale &#x2F; wireguard\n- native macos shortcuts, clipboard, multi display, system audio, keep awake etc.\n- works standalone if you have no use for the github actions runner or computer use mcp.<p>uses tailscale identity to auto approve connections between machines you own (otherwise you&#x27;d need to be physically present to approve the request which somewhat defeats the purpose).<p>free, native, apple silicon, macos 26+. no strict account or relay servers of our own.<p><a href=\"https:&#x2F;&#x2F;strict.ai&#x2F;features&#x2F;screen-sharing\" rel=\"nofollow\">https:&#x2F;&#x2F;strict.ai&#x2F;features&#x2F;screen-sharing</a><p>iOS coming soon, pending apple approval... as always"
+    },
+    {
+      "objectID": "51121230",
+      "title": "Show HN: Much Faster Rust Compiles",
+      "url": "https://github.com/eisbaw/rustc-brr",
+      "points": 24,
+      "created_at_i": 1798650571,
+      "story_text": null
+    }
+  ],
+  "nbHits": 4
+}

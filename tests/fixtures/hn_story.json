@@ -1,0 +1,37 @@
+{
+  "hits": [
+    {
+      "objectID": "51133672",
+      "title": "ChatGPT Desktop uploads local code with training and analytics off",
+      "url": "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass",
+      "points": 357,
+      "created_at_i": 1798729285,
+      "story_text": null
+    },
+    {
+      "objectID": "51131916",
+      "title": "4chan has now banned real pornography site-wide",
+      "url": null,
+      "points": 269,
+      "created_at_i": 1798720299,
+      "story_text": "Global Rule 5 has been updated. Starting today, you may not post images or videos of an identifiable person who is depicted in the nude or engaging in sexual acts in sexually explicit content on 4chan. This includes computer generated content of an identifiable person (i.e., &quot;deepfakes&quot;).\n2D images, i.e., hentai and western-style illustrations are unaffected. You can still post 2D content on the appropriate NSFW boards.\nWe will be removing all &quot;real&quot; sexually explicit content from the site. You can help by reporting such content."
+    },
+    {
+      "objectID": "51130763",
+      "title": "Tell HN: Happy New Year",
+      "url": null,
+      "points": 407,
+      "created_at_i": 1798711884,
+      "story_text": "from sympy import nextprime<p>print(nextprime(2017))"
+    },
+    {
+      "objectID": "51130327",
+      "title": "Sri Lankan 'academy' trains hundreds to flood Britain with AI-generated hate",
+      "url": "https://www.tamilguardian.com/content/sri-lankan-academy-continues-training-hundreds-spread-racist-ai-content-britain-despite",
+      "points": 386,
+      "created_at_i": 1798708593,
+      "story_text": null
+    }
+  ],
+  "nbHits": 21
+}
