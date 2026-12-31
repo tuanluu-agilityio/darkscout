@@ -31,7 +31,8 @@ class Telegram:
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._base = f"{API}/bot{token}"
-        self._chat_id = chat_id
+        self._chat_id = chat_id.strip()
+        self._bot_id = token.split(":")[0]  # phần đầu của token là id của bot
         self._sleep = sleep
         self._client = httpx2.Client(timeout=timeout, transport=transport)
 
@@ -39,8 +40,14 @@ class Telegram:
         self._client.close()
 
     def check(self) -> None:
-        """Kiểm tra token và chat trước khi tốn tiền gọi Claude."""
-        self._post("getChat", {"chat_id": self._chat_id})
+        """Kiểm tra gửi được vào chat này trước khi tốn tiền gọi Claude."""
+        if self._chat_id == self._bot_id:
+            raise TelegramError(
+                "TELEGRAM_CHAT_ID đang là id của chính bot. Hãy dùng id của bạn: số ở "
+                '"chat":{"id":...} trong getUpdates, sau khi bạn đã nhắn cho bot'
+            )
+        # Dòng "đang nhập" ngắn, bị từ chối giống hệt sendMessage nếu chat sai.
+        self._post("sendChatAction", {"chat_id": self._chat_id, "action": "typing"})
 
     def send(self, story: Story, draft: Draft) -> int:
         """Gửi một tin, trả về message_id. Ném TelegramError nếu không chắc đã gửi được."""

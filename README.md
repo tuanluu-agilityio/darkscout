@@ -30,7 +30,7 @@ Khi chạy trên máy, GitHub giới hạn số lần tìm kiếm cho người d
 
 1. Trong Telegram, mở [@BotFather](https://t.me/BotFather), gửi `/newbot`, đặt tên và username. BotFather trả về **token**.
 2. Mở bot vừa tạo và gửi cho nó một tin bất kỳ. Bot không thể nhắn trước cho bạn.
-3. Mở `https://api.telegram.org/bot<TOKEN>/getUpdates` trên trình duyệt, tìm `"chat":{"id":123456789`. Số đó là **chat id**.
+3. Mở `https://api.telegram.org/bot<TOKEN>/getUpdates` trên trình duyệt, tìm `"chat":{"id":123456789`. Số đó là **chat id**. Đừng nhầm với id của bot, tức phần số đứng trước dấu `:` trong token. Nếu trang chỉ hiện `"result":[]`, hãy nhắn cho bot thêm một tin rồi tải lại.
 
 Ai có token là điều khiển được bot. Nếu lỡ lộ, gửi `/revoke` cho BotFather để đổi.
 

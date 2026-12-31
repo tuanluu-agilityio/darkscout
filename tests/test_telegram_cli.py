@@ -84,6 +84,11 @@ def test_errors_never_contain_token():
         assert TOKEN not in str(error.value)
 
 
+def test_bot_id_as_chat_id_is_explained():
+    with pytest.raises(TelegramError, match="id của chính bot"):
+        Telegram(TOKEN, "123").check()
+
+
 def test_log_redacts_secrets(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-that")
     try:
@@ -123,7 +128,7 @@ def test_second_run_sends_nothing_again(config, store, monkeypatch):
     llm, calls = fake_llm()
     assert cli.run(config, store, http, telegram, NOW, {}, llm=llm) == 0
     assert calls == []  # không còn tin mới nên không gọi Claude
-    assert len(requests) == 3  # thêm đúng một lần getChat
+    assert len(requests) == 3  # thêm đúng một lần kiểm tra chat
 
 
 def test_missing_secrets_are_named(monkeypatch, capsys):
