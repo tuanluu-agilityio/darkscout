@@ -7,6 +7,10 @@ on:
         description: Chỉ in kết quả, không gửi Telegram
         type: boolean
         default: true
+      no_llm:
+        description: Không gọi Claude, chỉ xem bảng điểm sơ bộ (phải chọn cả ô trên)
+        type: boolean
+        default: false
 
 permissions:
   contents: write # để lưu SQLite lên nhánh state
@@ -33,9 +37,11 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DRY_RUN: ${{ inputs.dry_run }}
+          NO_LLM: ${{ inputs.no_llm }}
         run: |
           args=()
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$NO_LLM" = "true" ]; then args+=(--no-llm); fi
           uv run --no-dev darkscout "${args[@]}"
       - name: Lưu DB
         if: always() && steps.restore.outcome == 'success'
