@@ -69,6 +69,7 @@ Quy tắc bắt buộc:
 - Chỉ dùng thông tin có trong dữ liệu. Không suy đoán, không thêm kiến thức riêng.
 - Chép đúng nguyên văn các con số, không làm tròn hay đổi đơn vị.
 - Người đăng CHƯA dùng công cụ này. Không viết như đã dùng, đã thử, đã cài hay có cảm nhận riêng.
+  Cũng không nhắc tới việc đã thử hay chưa, vì người đăng sẽ tự thêm sau khi thử.
 - Điều tác giả tự nhận (nhanh hơn, tốt hơn) phải ghi rõ là theo tác giả.
 
 Các trường:
