@@ -3,19 +3,21 @@
 import argparse
 import logging
 import os
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from darkscout import editor, render
-from darkscout.config import load_config
+from darkscout import editor, logs, render
+from darkscout.config import Config, load_config
 from darkscout.http import HttpClient
 from darkscout.llm import Llm, LlmUnavailable
+from darkscout.models import Draft, Story
 from darkscout.pipeline import AllSourcesFailed, collect, shortlist
 from darkscout.sources import enabled_sources
 from darkscout.store import Store
+from darkscout.telegram import Telegram, TelegramError
 
 log = logging.getLogger("darkscout")
+MAX_CONSECUTIVE_FAILURES = 3
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -34,47 +36,94 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.no_llm and not args.dry_run:
         parser.error("--no-llm chỉ dùng được cùng --dry-run")
+    needed = [] if args.no_llm else ["ANTHROPIC_API_KEY"]
     if not args.dry_run:
-        parser.error("chưa hỗ trợ gửi Telegram, hãy thêm --dry-run")
-    if not args.no_llm and not os.environ.get("ANTHROPIC_API_KEY"):
-        parser.error("thiếu biến môi trường ANTHROPIC_API_KEY (hoặc thêm --dry-run --no-llm)")
-    logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(levelname)s %(message)s")
-    for noisy in ("httpx2", "httpcore2", "anthropic"):
-        logging.getLogger(noisy).setLevel(logging.WARNING)
+        needed += ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]
+    if missing := [name for name in needed if not os.environ.get(name)]:
+        parser.error(f"thiếu biến môi trường: {', '.join(missing)}")
 
+    logs.setup()
     config = load_config(args.config)
-    now = datetime.now(UTC)
     store, http = Store(config.storage.path), HttpClient(config.http)
+    telegram = None
+    if not args.dry_run:
+        telegram = Telegram(os.environ["TELEGRAM_BOT_TOKEN"], os.environ["TELEGRAM_CHAT_ID"])
+    now = datetime.now(UTC)
     stats: dict = {}
     try:
-        result = collect(config, enabled_sources(config), http, store, now)
-        stats = result.stats
-        candidates = shortlist(
-            result.stories, config.limits.llm_candidates, config.limits.reserved_candidates
-        )
-        if args.no_llm:
-            print(render.ranking(candidates, now))
-            return 0
-        llm = Llm(config.llm)
-        try:
-            ranked = editor.rate(candidates, llm, config)
-            written = editor.write(ranked, llm, http, config)
-        finally:
-            stats["llm"] = vars(llm.usage)
-            log.info(
-                "Claude: %d lần gọi, %d token vào, %d token ra",
-                llm.usage.calls,
-                llm.usage.input_tokens,
-                llm.usage.output_tokens,
-            )
-        stats["drafts"] = len(written)
-        print(render.drafts(written))
-        return 0
-    except (AllSourcesFailed, LlmUnavailable) as exc:
+        return run(config, store, http, telegram, now, stats, use_llm=not args.no_llm)
+    except (AllSourcesFailed, LlmUnavailable, TelegramError) as exc:
         log.error("%s", exc)
         stats["error"] = type(exc).__name__
         return 1
     finally:
         store.record_run(now, args.dry_run, stats)
-        http.close()
         store.close()
+        http.close()
+        if telegram:
+            telegram.close()
+
+
+def run(
+    config: Config,
+    store: Store,
+    http: HttpClient,
+    telegram: Telegram | None,
+    now: datetime,
+    stats: dict,
+    *,
+    use_llm: bool = True,
+    llm: Llm | None = None,
+) -> int:
+    """Chạy một lượt. `telegram` là None khi chạy thử. Trả về mã thoát."""
+    if telegram:
+        telegram.check()
+    result = collect(config, enabled_sources(config), http, store, now)
+    stats |= result.stats
+    candidates = shortlist(
+        result.stories, config.limits.llm_candidates, config.limits.reserved_candidates
+    )
+    if not use_llm:
+        print(render.ranking(candidates, now))
+        return 0
+    llm = llm or Llm(config.llm)
+    try:
+        ranked = editor.rate(candidates, llm, config)
+        written = editor.write(ranked, llm, http, config)
+    finally:
+        stats["llm"] = vars(llm.usage)
+        log.info(
+            "Claude: %d lần gọi, %d token vào, %d token ra",
+            llm.usage.calls,
+            llm.usage.input_tokens,
+            llm.usage.output_tokens,
+        )
+    stats["drafts"] = len(written)
+    if candidates and not any(s.relevance is not None for s in candidates):
+        log.error("Claude không chấm được tin nào")
+        return 1
+    if telegram is None:
+        print(render.drafts(written))
+        return 0
+    stats["sent"] = deliver(written, telegram, store)
+    return 0 if stats["sent"] == len(written) else 1
+
+
+def deliver(written: list[tuple[Story, Draft]], telegram: Telegram, store: Store) -> int:
+    """Gửi từng tin và đánh dấu ngay sau khi Telegram xác nhận."""
+    sent = failures = 0
+    for story, draft in written:
+        try:
+            message_id = telegram.send(story, draft)
+        except TelegramError as exc:
+            log.error("Không gửi được %r: %s", story.title, exc)
+            failures += 1
+            if failures >= MAX_CONSECUTIVE_FAILURES:
+                log.error("Dừng gửi sau %d lỗi liên tiếp", failures)
+                break
+            continue
+        failures = 0
+        store.mark_sent(story, datetime.now(UTC), message_id)
+        sent += 1
+    log.info("Đã gửi %d/%d tin", sent, len(written))
+    return sent
