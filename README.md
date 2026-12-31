@@ -36,7 +36,7 @@ Ai có token là điều khiển được bot. Nếu lỡ lộ, gửi `/revoke` 
 
 ### 2. Thêm secrets
 
-Trong repo GitHub, vào **Settings → Secrets and variables → Actions → New repository secret** và thêm:
+Trong repo GitHub, vào **Settings → Environments → New environment**, đặt tên đúng là `darkscout`. Trong environment đó, bấm **Add environment secret** và thêm:
 
 | Tên | Giá trị |
 | --- | --- |
