@@ -1,20 +1,25 @@
 """HTTP client có timeout, retry và tôn trọng rate limit."""
 
 import email.utils
+import ipaddress
 import logging
 import random
+import socket
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx2
 
 from darkscout.config import HttpConfig
+from darkscout.urls import is_web_url
 
 log = logging.getLogger(__name__)
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
+MAX_REDIRECTS = 5
+TEXT_TYPES = {"text/html", "application/xhtml+xml", "text/plain", "text/markdown"}
 
 
 class HttpError(Exception):
@@ -76,6 +81,52 @@ class HttpClient:
             log.warning("%s: %s, thử lại sau %.1f giây", host, reason, wait)
             self._sleep(wait)
         raise AssertionError("không tới được đây")
+
+    def get_page(self, url: str, max_bytes: int = 2_000_000) -> str:
+        """Đọc một trang web bất kỳ: chỉ địa chỉ công khai, chỉ văn bản, có trần dung lượng."""
+        for attempt in range(2):
+            try:
+                return self._read_page(url, max_bytes)
+            except httpx2.TransportError as exc:
+                if attempt:
+                    host = urlsplit(url).hostname
+                    raise HttpError(f"{host}: {type(exc).__name__}") from None
+                self._sleep(2)
+        raise AssertionError("không tới được đây")
+
+    def _read_page(self, url: str, max_bytes: int) -> str:
+        for _ in range(MAX_REDIRECTS + 1):
+            _require_public(url)
+            host = urlsplit(url).hostname
+            with self._client.stream("GET", url, follow_redirects=False) as response:
+                if response.has_redirect_location:
+                    url = urljoin(url, response.headers["location"])
+                    continue
+                if not response.is_success:
+                    raise HttpError(f"{host}: HTTP {response.status_code}")
+                kind = response.headers.get("content-type", "").split(";")[0].strip()
+                if kind not in TEXT_TYPES:
+                    raise HttpError(f"{host}: không đọc được loại nội dung {kind or 'không rõ'}")
+                body = b""
+                for chunk in response.iter_bytes():
+                    body += chunk
+                    if len(body) >= max_bytes:
+                        break
+                return body[:max_bytes].decode(response.encoding or "utf-8", errors="replace")
+        raise HttpError("chuyển hướng quá nhiều lần")
+
+
+def _require_public(url: str) -> None:
+    """Link lấy từ web không được trỏ vào mạng nội bộ, ví dụ địa chỉ metadata của máy chủ."""
+    if not is_web_url(url):
+        raise HttpError("link không phải http(s)")
+    host = urlsplit(url).hostname or ""
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(host, None)}
+    except OSError:
+        return  # không phân giải được thì request bên dưới sẽ tự lỗi (hoặc proxy phân giải hộ)
+    if any(not ipaddress.ip_address(a.split("%")[0]).is_global for a in addresses):
+        raise HttpError(f"{host}: địa chỉ nội bộ, bỏ qua")
 
 
 def _quota_exhausted(response: httpx2.Response) -> bool:

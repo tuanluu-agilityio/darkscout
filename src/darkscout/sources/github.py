@@ -51,7 +51,8 @@ class GitHub:
         return list(items.values())
 
 
-def _to_item(repo: dict) -> Item:
+def repo_facts(repo: dict) -> dict[str, str]:
+    """Dữ kiện lấy thẳng từ API, không qua LLM. Mục nào không có thì không ghi."""
     license_id = (repo.get("license") or {}).get("spdx_id")
     facts = {
         "Giấy phép": license_id if license_id and license_id != "NOASSERTION" else "",
@@ -60,6 +61,10 @@ def _to_item(repo: dict) -> Item:
         "Số sao": str(repo["stargazers_count"]),
         "Tạo ngày": repo["created_at"][:10],
     }
+    return {k: v for k, v in facts.items() if v}
+
+
+def _to_item(repo: dict) -> Item:
     homepage = repo.get("homepage")
     return Item(
         source="github",
@@ -71,5 +76,5 @@ def _to_item(repo: dict) -> Item:
         metric=float(repo["stargazers_count"]),
         homepage=homepage if is_web_url(homepage) else None,
         is_launch=True,
-        facts={k: v for k, v in facts.items() if v},
+        facts=repo_facts(repo),
     )

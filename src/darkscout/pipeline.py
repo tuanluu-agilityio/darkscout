@@ -47,6 +47,17 @@ def fetch_all(
     return items, result
 
 
+def shortlist(stories: list[Story], limit: int, reserved: dict[str, int]) -> list[Story]:
+    """Lấy các tin điểm cao nhất, nhưng giữ sẵn một số chỗ cho từng nguồn trong `reserved`."""
+    picked: list[Story] = []
+    for source, count in reserved.items():
+        matching = [s for s in stories if any(i.source == source for i in s.items)]
+        picked += [s for s in matching[:count] if s not in picked]
+    picked = picked[:limit]
+    picked += [s for s in stories if s not in picked][: limit - len(picked)]
+    return sorted(picked, key=lambda s: s.score, reverse=True)
+
+
 def collect(
     config: Config, sources: Sequence[Source], http: HttpClient, store: Store, now: datetime
 ) -> Collected:

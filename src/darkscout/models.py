@@ -27,6 +27,19 @@ class Item:
         return canonicalize(self.url)
 
 
+@dataclass(frozen=True)
+class Draft:
+    """Nội dung một tin đã qua kiểm tra, sẵn sàng gửi."""
+
+    name: str
+    what_it_does: str
+    why_notable: str
+    pricing: str
+    license: str
+    post: str
+    self_check: list[str]
+
+
 @dataclass
 class Story:
     """Một hoặc nhiều Item nói về cùng một thứ."""
@@ -35,6 +48,7 @@ class Story:
     score: float = 0.0
     parts: dict[str, float] = field(default_factory=dict)
     topics: list[str] = field(default_factory=list)
+    relevance: int | None = None
 
     @property
     def primary(self) -> Item:

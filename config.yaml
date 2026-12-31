@@ -61,8 +61,26 @@ scoring:
   recency_half_life_hours: 24
 
 limits:
-  llm_candidates: 30
-  final_items: 10
+  llm_candidates: 30       # số tin gửi cho Claude chấm
+  final_items: 10          # số tin tối đa gửi Telegram mỗi ngày
+  # Chỗ giữ sẵn trong 30 tin, vì GitHub có nhiều repo hơn hẳn các nguồn khác.
+  reserved_candidates: {hackernews: 8, rss: 5}
+
+writing:
+  channel: Threads
+  tone: ngắn gọn, thực tế, không giật tít
+  max_chars: 500           # bản nháp luôn ngắn hơn số này, tính cả link
+  include_link: true
+
+llm:
+  model: claude-opus-5-6   # rẻ hơn: claude-sonnet-5-6 hoặc claude-haiku-5-5
+  scoring_effort: low
+  drafting_effort: medium
+  max_calls: 20            # trần số lần gọi mỗi lần chạy, tính cả lần thử lại do sai schema
+  score_batch_size: 15
+  min_relevance: 6         # thang 0 tới 10, dưới mức này thì bỏ
+  content_chars: 15000     # phần đầu trang gốc hoặc README được gửi cho Claude
+  timeout_seconds: 180
 
 http:
   timeout_seconds: 20

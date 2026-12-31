@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -81,6 +82,29 @@ class Scoring(Strict):
 class Limits(Strict):
     llm_candidates: int = Field(30, gt=0)
     final_items: int = Field(10, gt=0, le=10)
+    # Số chỗ giữ sẵn cho từng nguồn, để nguồn nhiều tin không lấn hết nguồn khác.
+    reserved_candidates: dict[str, int] = {}
+
+
+class Writing(Strict):
+    channel: str = "Threads"
+    tone: str = "ngắn gọn, thực tế, không giật tít"
+    max_chars: int = Field(500, ge=100)
+    include_link: bool = True
+
+
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+
+class LlmConfig(Strict):
+    model: str = "claude-opus-5-6"
+    scoring_effort: Effort = "low"
+    drafting_effort: Effort = "medium"
+    max_calls: int = Field(20, gt=0)
+    score_batch_size: int = Field(15, gt=0)
+    min_relevance: int = Field(6, ge=0, le=10)
+    content_chars: int = Field(15000, ge=1000)
+    timeout_seconds: float = Field(180, gt=0)
 
 
 class HttpConfig(Strict):
@@ -100,6 +124,8 @@ class Config(Strict):
     sources: Sources = Sources()
     scoring: Scoring = Scoring()
     limits: Limits = Limits()
+    writing: Writing = Writing()
+    llm: LlmConfig = LlmConfig()
     http: HttpConfig = HttpConfig()
     storage: Storage = Storage()
 

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from darkscout.models import Story
+from darkscout.models import Draft, Story
 
 
 def _age(story: Story, now: datetime) -> str:
@@ -26,3 +26,19 @@ def ranking(stories: list[Story], now: datetime) -> str:
             f"    {parts}",
         ]
     return "\n".join(lines) or "Không có tin nào."
+
+
+def drafts(items: list[tuple[Story, Draft]]) -> str:
+    blocks = []
+    for rank, (story, draft) in enumerate(items, 1):
+        checks = "\n".join(f"  - {line}" for line in draft.self_check)
+        blocks.append(
+            f"=== {rank}. {draft.name} ({story.relevance}/10, sơ bộ {story.score:.0f}) ===\n"
+            f"Link gốc: {story.url}\n"
+            f"Làm gì: {draft.what_it_does}\n"
+            f"Đáng chú ý: {draft.why_notable}\n"
+            f"Giá: {draft.pricing} | Giấy phép: {draft.license}\n"
+            f"Bản nháp ({len(draft.post)} ký tự):\n{draft.post}\n"
+            f"Tự kiểm tra:\n{checks}"
+        )
+    return "\n\n".join(blocks) or "Không có tin nào đáng gửi hôm nay."
