@@ -50,6 +50,12 @@ Trong repo GitHub, vào **Settings → Environments → New environment**, đặ
 
 Vào **Actions → darkscout → Run workflow**. Mặc định là chạy thử và chỉ in kết quả trong log. Bỏ chọn "Chỉ in kết quả" để gửi Telegram thật.
 
+### 4. Lịch chạy
+
+Workflow tự chạy lúc 23:37 UTC, tức 6:37 sáng hôm sau giờ Việt Nam. GitHub có thể chạy trễ khi đông. Đổi giờ ở dòng `cron` trong [`.github/workflows/darkscout.yml`](.github/workflows/darkscout.yml), nhớ trừ 7 tiếng.
+
+Với repo public, GitHub tự tắt lịch nếu repo không có hoạt động trong 60 ngày. Nếu sáng nào không thấy tin, vào tab Actions kiểm tra và bật lại. Repo public cũng nghĩa là ai cũng xem được log và nhánh `state`, nhưng không xem được secrets.
+
 ## Tùy chỉnh
 
 Mọi thứ nằm trong [`config.yaml`](config.yaml). Gõ sai tên mục thì chương trình báo lỗi ngay khi chạy.
