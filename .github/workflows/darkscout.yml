@@ -2,7 +2,9 @@ name: darkscout
 
 on:
   schedule:
-    - cron: "37 23 * * *" # 23:37 UTC hôm trước = 6:37 sáng giờ Việt Nam
+    # 2:37 tới 6:37 sáng giờ Việt Nam, mỗi giờ một lượt, vì GitHub có thể trễ vài tiếng.
+    # Lượt đầu tiên gửi được tin thì các lượt sau trong ngày tự bỏ qua.
+    - cron: "37 19-23 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -41,10 +43,12 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DRY_RUN: ${{ inputs.dry_run }}
           NO_LLM: ${{ inputs.no_llm }}
+          EVENT: ${{ github.event_name }}
         run: |
           args=()
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$NO_LLM" = "true" ]; then args+=(--no-llm); fi
+          if [ "$EVENT" = "schedule" ]; then args+=(--scheduled); fi
           uv run --no-dev darkscout "${args[@]}"
       - name: Lưu DB
         if: always() && steps.restore.outcome == 'success'

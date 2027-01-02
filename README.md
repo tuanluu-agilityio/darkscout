@@ -52,7 +52,9 @@ Vào **Actions → darkscout → Run workflow**. Mặc định là chạy thử 
 
 ### 4. Lịch chạy
 
-Workflow tự chạy lúc 23:37 UTC, tức 6:37 sáng hôm sau giờ Việt Nam. GitHub có thể chạy trễ khi đông. Đổi giờ ở dòng `cron` trong [`.github/workflows/darkscout.yml`](.github/workflows/darkscout.yml), nhớ trừ 7 tiếng.
+GitHub có thể khởi động lịch trễ vài tiếng, nên workflow hẹn 5 lượt từ 19:37 tới 23:37 UTC, tức 2:37 tới 6:37 sáng giờ Việt Nam. Lượt đầu tiên hoàn tất sẽ gửi tin, các lượt sau trong ngày tự bỏ qua và không gọi Claude. Tin gửi theo lịch không kêu chuông. Chạy tay từ 2 giờ sáng trở đi cũng tính là đã gửi trong ngày.
+
+Đổi giờ ở dòng `cron` trong [`.github/workflows/darkscout.yml`](.github/workflows/darkscout.yml), nhớ trừ 7 tiếng.
 
 Với repo public, GitHub tự tắt lịch nếu repo không có hoạt động trong 60 ngày. Nếu sáng nào không thấy tin, vào tab Actions kiểm tra và bật lại. Repo public cũng nghĩa là ai cũng xem được log và nhánh `state`, nhưng không xem được secrets.
 

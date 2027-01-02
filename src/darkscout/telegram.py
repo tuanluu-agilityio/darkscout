@@ -27,6 +27,7 @@ class Telegram:
         chat_id: str,
         *,
         timeout: float = 20,
+        silent: bool = False,
         transport: httpx2.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -34,6 +35,7 @@ class Telegram:
         self._chat_id = chat_id.strip()
         self._bot_id = token.split(":")[0]  # phần đầu của token là id của bot
         self._sleep = sleep
+        self._silent = silent
         self._client = httpx2.Client(timeout=timeout, transport=transport)
 
     def close(self) -> None:
@@ -58,6 +60,7 @@ class Telegram:
                 "text": message(story, draft),
                 "parse_mode": "HTML",
                 "link_preview_options": {"is_disabled": True},
+                "disable_notification": self._silent,
             },
         )
         self._sleep(PAUSE)

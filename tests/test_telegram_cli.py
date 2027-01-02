@@ -1,5 +1,6 @@
 import json
 import logging
+from datetime import UTC, datetime, timedelta
 
 import httpx2
 import pytest
@@ -9,6 +10,7 @@ from test_llm_editor import draft_json, fake_llm, rating
 from darkscout import cli, editor
 from darkscout.logs import RedactingFormatter
 from darkscout.models import Draft, Story
+from darkscout.store import Store
 from darkscout.telegram import Telegram, TelegramError, message
 
 TOKEN = "123:bi-mat"
@@ -137,3 +139,57 @@ def test_missing_secrets_are_named(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         cli.main([])
     assert "TELEGRAM_BOT_TOKEN" in capsys.readouterr().err
+
+
+def test_start_of_day_is_two_am_vietnam():
+    # 23:37 UTC = 6:37 sáng, mốc là 2:00 sáng cùng ngày = 19:00 UTC.
+    assert cli.start_of_day(NOW) == NOW.replace(hour=19, minute=0)
+    # 1:30 sáng vẫn thuộc ngày hôm trước.
+    early = NOW.replace(hour=18, minute=30)
+    assert cli.start_of_day(early) == (early - timedelta(days=1)).replace(hour=19, minute=0)
+
+
+@pytest.mark.parametrize(
+    ("hours_ago", "dry_run", "stats", "expected"),
+    [
+        (1, False, {"drafts": 9, "sent": 9}, True),
+        (
+            1,
+            False,
+            {"drafts": 0, "sent": 0},
+            True,
+        ),  # không có tin đáng gửi, không chạy lại tốn tiền
+        (1, False, {"drafts": 9, "sent": 0}, False),
+        (1, False, {"error": "LlmUnavailable"}, False),
+        (1, True, {"drafts": 9}, False),
+        (9, False, {"drafts": 9, "sent": 9}, False),  # lượt của ngày hôm trước
+    ],
+)
+def test_delivered_since(store, hours_ago, dry_run, stats, expected):
+    store.record_run(NOW - timedelta(hours=hours_ago), dry_run, stats)
+    assert store.delivered_since(cli.start_of_day(NOW)) is expected
+
+
+def test_scheduled_run_skips_when_already_sent(monkeypatch, tmp_path):
+    for name in ("ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
+        monkeypatch.setenv(name, "1")
+    config = tmp_path / "c.yaml"
+    config.write_text(f"topics: {{priority: {{}}}}\nstorage: {{path: '{tmp_path}/d.db'}}\n")
+    db = Store(tmp_path / "d.db")
+    db.record_run(datetime.now(UTC), False, {"drafts": 2, "sent": 2})
+    db.close()
+    monkeypatch.setattr(cli, "run", lambda *a, **k: pytest.fail("không được chạy"))
+    assert cli.main(["--config", str(config), "--scheduled"]) == 0
+
+
+def test_silent_flag_is_sent():
+    requests = []
+
+    def handler(request):
+        requests.append(json.loads(request.content))
+        return httpx2.Response(200, json=OK)
+
+    Telegram(
+        TOKEN, "42", silent=True, transport=httpx2.MockTransport(handler), sleep=lambda s: None
+    ).send(*pair())
+    assert requests[0]["disable_notification"] is True

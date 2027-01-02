@@ -3,7 +3,7 @@
 import argparse
 import logging
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from darkscout import editor, logs, render
@@ -18,6 +18,7 @@ from darkscout.telegram import Telegram, TelegramError
 
 log = logging.getLogger("darkscout")
 MAX_CONSECUTIVE_FAILURES = 3
+VIETNAM = timezone(timedelta(hours=7))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,6 +34,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="dừng sau bước chấm điểm bằng code, không cần API key (chỉ dùng với --dry-run)",
     )
+    parser.add_argument(
+        "--scheduled",
+        action="store_true",
+        help="chạy theo lịch: bỏ qua nếu hôm nay đã gửi, và gửi không kêu chuông",
+    )
     args = parser.parse_args(argv)
     if args.no_llm and not args.dry_run:
         parser.error("--no-llm chỉ dùng được cùng --dry-run")
@@ -45,10 +51,19 @@ def main(argv: list[str] | None = None) -> int:
     logs.setup()
     config = load_config(args.config)
     store, http = Store(config.storage.path), HttpClient(config.http)
+    now = datetime.now(UTC)
+    if args.scheduled and store.delivered_since(start_of_day(now)):
+        log.info("Hôm nay đã gửi, bỏ qua lượt này")
+        store.close()
+        http.close()
+        return 0
     telegram = None
     if not args.dry_run:
-        telegram = Telegram(os.environ["TELEGRAM_BOT_TOKEN"], os.environ["TELEGRAM_CHAT_ID"])
-    now = datetime.now(UTC)
+        telegram = Telegram(
+            os.environ["TELEGRAM_BOT_TOKEN"],
+            os.environ["TELEGRAM_CHAT_ID"],
+            silent=args.scheduled,
+        )
     stats: dict = {}
     try:
         return run(config, store, http, telegram, now, stats, use_llm=not args.no_llm)
@@ -62,6 +77,13 @@ def main(argv: list[str] | None = None) -> int:
         http.close()
         if telegram:
             telegram.close()
+
+
+def start_of_day(now: datetime) -> datetime:
+    """Mốc 2 giờ sáng giờ Việt Nam gần nhất, ngay trước lượt hẹn đầu tiên trong ngày."""
+    local = now.astimezone(VIETNAM)
+    start = local.replace(hour=2, minute=0, second=0, microsecond=0)
+    return start if local >= start else start - timedelta(days=1)
 
 
 def run(

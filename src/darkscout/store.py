@@ -3,7 +3,7 @@
 import json
 import sqlite3
 from collections.abc import Iterable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from darkscout.models import Item, Story
@@ -83,6 +83,15 @@ class Store:
                 "INSERT OR REPLACE INTO runs VALUES (?, ?, ?)",
                 (at.isoformat(), int(dry_run), json.dumps(stats, ensure_ascii=False)),
             )
+
+    def delivered_since(self, since: datetime) -> bool:
+        """Đã có lượt gửi thật hoàn tất từ `since` chưa, kể cả lượt không có tin nào đáng gửi."""
+        rows = self.db.execute(
+            "SELECT stats FROM runs WHERE dry_run = 0 AND started_at >= ?",
+            (since.astimezone(UTC).isoformat(),),
+        )
+        runs = [json.loads(row[0]) for row in rows]
+        return any("sent" in r and (r["sent"] > 0 or r["drafts"] == 0) for r in runs)
 
     def prune_metrics(self, now: datetime, days: int) -> None:
         with self.db:
